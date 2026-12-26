@@ -1,34 +1,50 @@
-/*!
-* Start Bootstrap - Resume v7.0.6 (https://startbootstrap.com/theme/resume)
-* Copyright 2013-2023 Start Bootstrap
-* Licensed under MIT (https://github.com/StartBootstrap/startbootstrap-resume/blob/master/LICENSE)
-*/
-//
-// Scripts
-// 
+// Open and close the menu on small screens
+const menuButton = document.querySelector('.menu-button');
+const menu = document.querySelector('.menu');
 
-window.addEventListener('DOMContentLoaded', event => {
+function setMenu(open) {
+    menuButton.setAttribute('aria-expanded', String(open));
+    menuButton.textContent = open ? 'Close' : 'Menu';
+    menu.classList.toggle('is-open', open);
+}
 
-    // Activate Bootstrap scrollspy on the main nav element
-    const sideNav = document.body.querySelector('#sideNav');
-    if (sideNav) {
-        new bootstrap.ScrollSpy(document.body, {
-            target: '#sideNav',
-            rootMargin: '0px 0px -40%',
-        });
-    };
+menuButton.addEventListener('click', () => {
+    setMenu(menuButton.getAttribute('aria-expanded') !== 'true');
+});
 
-    // Collapse responsive navbar when toggler is visible
-    const navbarToggler = document.body.querySelector('.navbar-toggler');
-    const responsiveNavItems = [].slice.call(
-        document.querySelectorAll('#navbarResponsive .nav-link')
-    );
-    responsiveNavItems.map(function (responsiveNavItem) {
-        responsiveNavItem.addEventListener('click', () => {
-            if (window.getComputedStyle(navbarToggler).display !== 'none') {
-                navbarToggler.click();
-            }
+menu.addEventListener('click', (event) => {
+    if (event.target.closest('a')) setMenu(false);
+});
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menu.classList.contains('is-open')) {
+        setMenu(false);
+        menuButton.focus();
+    }
+});
+
+// Highlight the menu link of the section on screen.
+// A section without its own link (such as Conferences) belongs to the last link before it.
+const sections = [...document.querySelectorAll('main > section[id]')];
+const menuLinks = [...menu.querySelectorAll('a[href^="#"]')];
+
+function linkFor(section) {
+    for (let i = sections.indexOf(section); i >= 0; i--) {
+        const link = menuLinks.find((item) => item.hash === `#${sections[i].id}`);
+        if (link) return link;
+    }
+    return null;
+}
+
+const observer = new IntersectionObserver((entries) => {
+    entries.filter((entry) => entry.isIntersecting).forEach((entry) => {
+        const current = linkFor(entry.target);
+        document.querySelector('.topbar').classList.toggle('is-at-top', entry.target.id === 'about');
+        menuLinks.forEach((link) => {
+            if (link === current) link.setAttribute('aria-current', 'true');
+            else link.removeAttribute('aria-current');
         });
     });
+}, { rootMargin: '-40% 0px -60% 0px' });
 
-});
+sections.forEach((section) => observer.observe(section));
